@@ -1,7 +1,12 @@
 import request from 'supertest';
 import app from '../src/app';
+import prisma from '../src/config/db';
 
 describe('Auth API (/api/auth)', () => {
+  afterAll(async () => {
+    await prisma.user.deleteMany();
+    await prisma.$disconnect();
+  });
   const testUser = {
     name: 'Sanskriti Goswami',
     email: `test-${Date.now()}@example.com`,
