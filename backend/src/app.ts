@@ -4,6 +4,7 @@ dotenv.config();
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import authRoutes from './modules/auth/auth.routes';
+import { errorHandler } from './middlewares/error.middleware';
 
 const app = express();
 
@@ -15,5 +16,6 @@ app.get('/api/health', (_req: Request, res: Response) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use(errorHandler);
 
 export default app;
