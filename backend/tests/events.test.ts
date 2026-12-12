@@ -9,6 +9,7 @@ describe('Events API (/api/events)', () => {
   const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
   beforeAll(async () => {
+    await prisma.event.deleteMany();
     await prisma.user.deleteMany();
 
     const userRes = await request(app).post('/api/auth/register').send({
@@ -37,6 +38,7 @@ describe('Events API (/api/events)', () => {
   });
 
   afterAll(async () => {
+    await prisma.event.deleteMany();
     await prisma.user.deleteMany();
     await prisma.$disconnect();
   });
@@ -151,7 +153,19 @@ describe('Events API (/api/events)', () => {
   });
 
   describe('GET /api/events', () => {
-    it('returns upcoming events for an authenticated user', async () => {
+    it('returns only upcoming events (excludes past events) for an authenticated user', async () => {
+      await prisma.event.create({
+        data: {
+          eventCode: 'PAST-001',
+          name: 'Past Event',
+          venue: 'Delhi',
+          category: 'concert',
+          dateTime: new Date(Date.now() - 24 * 60 * 60 * 1000),
+          ticketPrice: 500,
+          seatsAvailable: 10,
+        },
+      });
+
       const response = await request(app)
         .get('/api/events')
         .set('Authorization', `Bearer ${userToken}`);
@@ -159,6 +173,7 @@ describe('Events API (/api/events)', () => {
       expect(response.status).toBe(200);
       expect(Array.isArray(response.body.events)).toBe(true);
       expect(response.body.events.length).toBeGreaterThanOrEqual(1);
+      expect(response.body.events.some((e: { eventCode: string }) => e.eventCode === 'PAST-001')).toBe(false);
     });
   });
 
