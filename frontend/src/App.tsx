@@ -1,24 +1,39 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
-import { AuthProvider } from './context/AuthContext';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
 
-function HomePreview() {
+function DashboardPlaceholder() {
   return (
-    <div className="min-h-screen bg-[#09090B] vibora-glow flex flex-col items-center justify-center px-4 text-center">
-      <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-zinc-200 mb-6">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-pink-600">
-          <Sparkles className="h-3 w-3 text-white" />
-        </span>
-        Vibora Setup Ready
-      </div>
-      <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white">
-        Your Next Experience Awaits
-      </h1>
-      <p className="mt-3 max-w-md text-zinc-400">
-        Discover events you&apos;ll love, all in one place. Auth &amp; Events pages coming in Commit 2 &amp; 3.
-      </p>
+    <div className="min-h-screen bg-[#09090B] vibora-glow">
+      <Navbar />
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <h1 className="text-3xl sm:text-4xl font-bold text-white">Your Next Experience Awaits</h1>
+        <p className="mt-2 text-zinc-400">
+          Events Dashboard &amp; Admin CRUD UI coming in Commit 3!
+        </p>
+      </main>
     </div>
   );
+}
+
+function BookingsPlaceholder() {
+  return (
+    <div className="min-h-screen bg-[#09090B] vibora-glow">
+      <Navbar />
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <h1 className="text-3xl font-bold text-white">My Bookings</h1>
+        <p className="mt-2 text-zinc-400">Booking &amp; cancellation flow coming in Phase 5 &amp; 6.</p>
+      </main>
+    </div>
+  );
+}
+
+function GuestOnly({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <Navigate to="/" replace /> : <>{children}</>;
 }
 
 export default function App() {
@@ -26,7 +41,39 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="*" element={<HomePreview />} />
+          <Route
+            path="/login"
+            element={
+              <GuestOnly>
+                <LoginPage />
+              </GuestOnly>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <GuestOnly>
+                <RegisterPage />
+              </GuestOnly>
+            }
+          />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <DashboardPlaceholder />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <ProtectedRoute>
+                <BookingsPlaceholder />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
