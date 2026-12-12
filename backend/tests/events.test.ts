@@ -285,4 +285,93 @@ describe('Events API (/api/events)', () => {
       expect(response.status).toBe(404);
     });
   });
+
+  describe('GET /api/events/search', () => {
+    const in5Days = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    const in15Days = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
+
+    beforeAll(async () => {
+      await prisma.event.createMany({
+        data: [
+          {
+            eventCode: 'SRCH-1',
+            name: 'Arijit Singh Live',
+            venue: 'Mumbai Stadium',
+            category: 'concert',
+            dateTime: in5Days,
+            ticketPrice: 1200,
+            seatsAvailable: 100,
+          },
+          {
+            eventCode: 'SRCH-2',
+            name: 'React India Conf',
+            venue: 'Goa Convention Center',
+            category: 'conference',
+            dateTime: in15Days,
+            ticketPrice: 2500,
+            seatsAvailable: 50,
+          },
+          {
+            eventCode: 'SRCH-3',
+            name: 'Indie Acoustic Night',
+            venue: 'Mumbai Club',
+            category: 'concert',
+            dateTime: in5Days,
+            ticketPrice: 400,
+            seatsAvailable: 40,
+          },
+        ],
+      });
+    });
+
+    it('filters events by name (case-insensitive)', async () => {
+      const res = await request(app)
+        .get('/api/events/search?name=arijit')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events).toHaveLength(1);
+      expect(res.body.events[0].eventCode).toBe('SRCH-1');
+    });
+
+    it('filters events by venue and category', async () => {
+      const res = await request(app)
+        .get('/api/events/search?venue=mumbai&category=concert')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events).toHaveLength(2);
+    });
+
+    it('filters events by price range (minPrice & maxPrice)', async () => {
+      const res = await request(app)
+        .get('/api/events/search?minPrice=300&maxPrice=500&venue=mumbai')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events).toHaveLength(1);
+      expect(res.body.events[0].eventCode).toBe('SRCH-3');
+    });
+
+    it('filters events by date range (startDate & endDate)', async () => {
+      const start = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+      const end = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString();
+
+      const res = await request(app)
+        .get(`/api/events/search?startDate=${start}&endDate=${end}`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events).toHaveLength(1);
+      expect(res.body.events[0].eventCode).toBe('SRCH-2');
+    });
+
+    it('returns 400 for invalid price or date query parameters', async () => {
+      const res = await request(app)
+        .get('/api/events/search?minPrice=notanumber')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(400);
+    });
+  });
 });
