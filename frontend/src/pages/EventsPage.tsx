@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { Plus, Ticket } from 'lucide-react';
 import {
   EventPayload,
+  SearchEventsParams,
   createEventApi,
   deleteEventApi,
-  getEventsApi,
+  searchEventsApi,
   updateEventApi,
 } from '../api/events';
 import { ApiError } from '../api/client';
 import { EventCard } from '../components/EventCard';
 import { EventFormModal } from '../components/EventFormModal';
+import { EventSearchBar } from '../components/EventSearchBar';
 import { Navbar } from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { EventItem } from '../types';
@@ -20,6 +22,7 @@ export function EventsPage() {
   const { isAdmin } = useAuth();
 
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [filters, setFilters] = useState<SearchEventsParams>({});
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,11 +31,15 @@ export function EventsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
 
-  async function fetchEvents() {
+  async function fetchEvents(activeFilters: SearchEventsParams, categoryTab: string) {
     setLoading(true);
     setError('');
     try {
-      const data = await getEventsApi();
+      const params: SearchEventsParams = {
+        ...activeFilters,
+        category: categoryTab === 'all' ? undefined : categoryTab,
+      };
+      const data = await searchEventsApi(params);
       setEvents(data.events);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load events');
@@ -42,8 +49,8 @@ export function EventsPage() {
   }
 
   useEffect(() => {
-    fetchEvents();
-  }, []);
+    fetchEvents(filters, selectedCategory);
+  }, [filters, selectedCategory]);
 
   function showToast(message: string) {
     setToast(message);
@@ -58,7 +65,7 @@ export function EventsPage() {
       await createEventApi(payload);
       showToast('Event created successfully');
     }
-    await fetchEvents();
+    await fetchEvents(filters, selectedCategory);
   }
 
   async function handleDeleteEvent(event: EventItem) {
@@ -77,11 +84,6 @@ export function EventsPage() {
   function handleBookClick(event: EventItem) {
     showToast(`Booking modal for "${event.name}" will connect in Phase 5!`);
   }
-
-  const visibleEvents =
-    selectedCategory === 'all'
-      ? events
-      : events.filter((e) => e.category.toLowerCase() === selectedCategory);
 
   return (
     <div className="min-h-screen bg-[#09090B] vibora-glow">
@@ -113,8 +115,18 @@ export function EventsPage() {
           )}
         </div>
 
+        {/* Search & Filters */}
+        <EventSearchBar
+          filters={{ ...filters, category: selectedCategory }}
+          onSearch={(next) => setFilters(next)}
+          onReset={() => {
+            setFilters({});
+            setSelectedCategory('all');
+          }}
+        />
+
         {/* Category Pills */}
-        <div className="mt-8 flex items-center gap-2 overflow-x-auto pb-2">
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-2">
           {CATEGORY_TABS.map((tab) => {
             const active = selectedCategory === tab;
             return (
@@ -157,19 +169,19 @@ export function EventsPage() {
               />
             ))}
           </div>
-        ) : visibleEvents.length === 0 ? (
+        ) : events.length === 0 ? (
           <div className="mt-12 rounded-3xl border border-white/10 bg-[#141118]/70 p-12 text-center">
             <Ticket className="mx-auto h-10 w-10 text-zinc-500" />
-            <h3 className="mt-4 text-lg font-semibold text-white">No upcoming events</h3>
+            <h3 className="mt-4 text-lg font-semibold text-white">No upcoming events match</h3>
             <p className="mt-1 text-sm text-zinc-400">
               {isAdmin
-                ? 'Click "Create Event" to publish your first event.'
-                : 'Check back soon for new events.'}
+                ? 'Try clearing filters or click "Create Event" to publish one.'
+                : 'Try adjusting your search or filter criteria.'}
             </p>
           </div>
         ) : (
           <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {visibleEvents.map((event) => (
+            {events.map((event) => (
               <EventCard
                 key={event.id}
                 event={event}

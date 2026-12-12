@@ -11,8 +11,30 @@ export interface EventPayload {
   seatsAvailable: number;
 }
 
+export interface SearchEventsParams {
+  name?: string;
+  venue?: string;
+  category?: string;
+  startDate?: string;
+  endDate?: string;
+  minPrice?: string;
+  maxPrice?: string;
+}
+
 export function getEventsApi() {
   return apiRequest<{ events: EventItem[] }>('/events');
+}
+
+export function searchEventsApi(params: SearchEventsParams) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value && value.trim()) {
+      query.set(key, value.trim());
+    }
+  });
+
+  const qs = query.toString();
+  return apiRequest<{ events: EventItem[] }>(qs ? `/events/search?${qs}` : '/events');
 }
 
 export function createEventApi(payload: EventPayload) {
