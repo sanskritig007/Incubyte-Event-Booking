@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import prisma from '../../config/db';
 
 export interface CreateEventData {
@@ -23,6 +24,13 @@ export function findEventByCode(eventCode: string) {
 export function findUpcomingEvents() {
   return prisma.event.findMany({
     where: { dateTime: { gt: new Date() } },
+    orderBy: { dateTime: 'asc' },
+  });
+}
+
+export function searchEventRecords(where: Prisma.EventWhereInput) {
+  return prisma.event.findMany({
+    where,
     orderBy: { dateTime: 'asc' },
   });
 }
