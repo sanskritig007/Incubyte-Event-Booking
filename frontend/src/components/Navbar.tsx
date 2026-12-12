@@ -34,7 +34,7 @@ export function Navbar() {
 
           <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-zinc-300">
             <Sparkles className="h-3 w-3 text-rose-400" />
-            Welcome back, {firstName}
+            Welcome, {firstName}
           </div>
         </div>
 
@@ -46,11 +46,10 @@ export function Navbar() {
               <Link
                 key={link.path}
                 to={link.path}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                  active
+                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${active
                     ? 'bg-white/10 text-white border border-white/15'
                     : 'text-zinc-400 hover:text-white'
-                }`}
+                  }`}
               >
                 {link.label}
               </Link>

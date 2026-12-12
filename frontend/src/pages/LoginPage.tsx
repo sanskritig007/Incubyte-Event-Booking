@@ -34,7 +34,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      badge="Welcome back!"
+      badge="Welcome!"
       title="Sign in to Vibora"
       subtitle="Enter your credentials to explore upcoming events."
     >
