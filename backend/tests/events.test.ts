@@ -291,6 +291,7 @@ describe('Events API (/api/events)', () => {
     const in15Days = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
 
     beforeAll(async () => {
+      await prisma.event.deleteMany();
       await prisma.event.createMany({
         data: [
           {
