@@ -182,4 +182,94 @@ describe('Bookings & Seats API (/api/events/:id)', () => {
       expect(res.status).toBe(400);
     });
   });
+
+  describe('GET /api/bookings/me & POST /api/bookings/:id/cancel', () => {
+    let myBookingId: string;
+
+    it('returns 401 when fetching bookings without a token', async () => {
+      const res = await request(app).get('/api/bookings/me');
+      expect(res.status).toBe(401);
+    });
+
+    it('returns only the logged-in user bookings with event details', async () => {
+      const bookRes = await request(app)
+        .post(`/api/events/${upcomingEventId}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ tickets: 2 });
+
+      myBookingId = bookRes.body.booking.id;
+
+      // Admin also books 1 ticket (should NOT appear in user's /me)
+      await request(app)
+        .post(`/api/events/${upcomingEventId}/book`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ tickets: 1 });
+
+      const meRes = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(meRes.status).toBe(200);
+      expect(Array.isArray(meRes.body.bookings)).toBe(true);
+      expect(meRes.body.bookings.length).toBeGreaterThanOrEqual(2);
+      expect(meRes.body.bookings[0]).toHaveProperty('event');
+      expect(meRes.body.bookings.every((b: { userId: string }) => b.userId === bookRes.body.booking.userId)).toBe(true);
+    });
+
+    it('returns 403 when another user tries to cancel a booking', async () => {
+      const res = await request(app)
+        .post(`/api/bookings/${myBookingId}/cancel`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(403);
+    });
+
+    it('returns 404 when cancelling a non-existent booking', async () => {
+      const res = await request(app)
+        .post('/api/bookings/00000000-0000-0000-0000-000000000000/cancel')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(404);
+    });
+
+    it('cancels a booking, restores seatsAvailable, and rejects cancelling twice', async () => {
+      const beforeEvent = await prisma.event.findUnique({ where: { id: upcomingEventId } });
+      const seatsBefore = beforeEvent!.seatsAvailable;
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${myBookingId}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(cancelRes.status).toBe(200);
+      expect(cancelRes.body.booking.status).toBe('CANCELLED');
+
+      const afterEvent = await prisma.event.findUnique({ where: { id: upcomingEventId } });
+      expect(afterEvent!.seatsAvailable).toBe(seatsBefore + 2);
+
+      const secondCancelRes = await request(app)
+        .post(`/api/bookings/${myBookingId}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(secondCancelRes.status).toBe(400);
+    });
+
+    it('rejects cancelling a booking after the event has already started', async () => {
+      const userRecord = await prisma.user.findUnique({ where: { email: 'user@bookings.test' } });
+      const pastBooking = await prisma.booking.create({
+        data: {
+          userId: userRecord!.id,
+          eventId: pastEventId,
+          tickets: 1,
+          totalPrice: 500,
+          status: 'CONFIRMED',
+        },
+      });
+
+      const res = await request(app)
+        .post(`/api/bookings/${pastBooking.id}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(400);
+    });
+  });
 });
