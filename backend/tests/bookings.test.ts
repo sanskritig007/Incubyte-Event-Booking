@@ -12,6 +12,7 @@ describe('Bookings & Seats API (/api/events/:id)', () => {
   const pastDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
   beforeAll(async () => {
+    await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
 
@@ -67,6 +68,7 @@ describe('Bookings & Seats API (/api/events/:id)', () => {
   });
 
   afterAll(async () => {
+    await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
     await prisma.$disconnect();
