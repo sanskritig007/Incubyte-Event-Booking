@@ -46,3 +46,49 @@ export function incrementEventSeats(eventId: string, seats: number) {
     },
   });
 }
+
+export function findBookingsByUserId(userId: string) {
+  return prisma.booking.findMany({
+    where: { userId },
+    include: { event: true },
+    orderBy: { bookedAt: 'desc' },
+  });
+}
+
+export function cancelBookingTransaction(bookingId: string, userId: string) {
+  return prisma.$transaction(async (tx) => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      include: { event: true },
+    });
+
+    if (!booking) {
+      throw new AppError('Booking not found', 404);
+    }
+
+    if (booking.userId !== userId) {
+      throw new AppError('You can only cancel your own bookings', 403);
+    }
+
+    if (booking.status === 'CANCELLED') {
+      throw new AppError('Booking is already cancelled', 400);
+    }
+
+    if (booking.event.dateTime <= new Date()) {
+      throw new AppError('Cannot cancel booking after event has started', 400);
+    }
+
+    await tx.event.update({
+      where: { id: booking.eventId },
+      data: {
+        seatsAvailable: { increment: booking.tickets },
+      },
+    });
+
+    return tx.booking.update({
+      where: { id: bookingId },
+      data: { status: 'CANCELLED' },
+      include: { event: true },
+    });
+  });
+}

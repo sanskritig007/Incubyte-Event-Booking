@@ -1,6 +1,11 @@
 import { AppError } from '../../utils/AppError';
 import { findEventById } from '../events/events.repository';
-import { createBookingTransaction, incrementEventSeats } from './bookings.repository';
+import {
+  cancelBookingTransaction,
+  createBookingTransaction,
+  findBookingsByUserId,
+  incrementEventSeats,
+} from './bookings.repository';
 
 function requirePositiveInt(value: unknown, label: string): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
@@ -23,4 +28,12 @@ export async function addSeatsToEvent(eventId: string, seats: unknown) {
   }
 
   return incrementEventSeats(eventId, validSeats);
+}
+
+export function getUserBookings(userId: string) {
+  return findBookingsByUserId(userId);
+}
+
+export function cancelUserBooking(bookingId: string, userId: string) {
+  return cancelBookingTransaction(bookingId, userId);
 }
