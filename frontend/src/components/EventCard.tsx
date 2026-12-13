@@ -1,5 +1,7 @@
+import { useNavigate } from 'react-router-dom';
 import { Calendar, MapPin, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { EventItem } from '../types';
+import { getEventPoster } from '../utils/eventMedia';
 
 interface EventCardProps {
   event: EventItem;
@@ -7,17 +9,10 @@ interface EventCardProps {
   onEdit: (event: EventItem) => void;
   onDelete: (event: EventItem) => void;
   onAddSeats?: (event: EventItem) => void;
-  onBook?: (event: EventItem) => void;
 }
 
-const CATEGORY_GRADIENTS: Record<string, string> = {
-  concert: 'from-rose-600/40 via-pink-700/25 to-[#141118]',
-  conference: 'from-fuchsia-600/35 via-purple-700/20 to-[#141118]',
-  sports: 'from-red-600/35 via-rose-800/20 to-[#141118]',
-  theatre: 'from-pink-600/35 via-rose-900/25 to-[#141118]',
-};
-
-export function EventCard({ event, isAdmin, onEdit, onDelete, onAddSeats, onBook }: EventCardProps) {
+export function EventCard({ event, isAdmin, onEdit, onDelete, onAddSeats }: EventCardProps) {
+  const navigate = useNavigate();
   const eventDate = new Date(event.dateTime);
   const isPast = eventDate.getTime() <= Date.now();
   const isSoldOut = event.seatsAvailable <= 0;
@@ -35,61 +30,78 @@ export function EventCard({ event, isAdmin, onEdit, onDelete, onAddSeats, onBook
     minute: '2-digit',
   });
 
-  const bannerGradient =
-    CATEGORY_GRADIENTS[event.category.toLowerCase()] ||
-    'from-rose-600/30 via-zinc-800/30 to-[#141118]';
+  const posterUrl = getEventPoster(event);
+
+  function openDetailPage() {
+    navigate(`/events/${event.id}`, { state: { event } });
+  }
 
   return (
-    <div className="group flex flex-col justify-between rounded-3xl border border-white/10 bg-[#141118] overflow-hidden transition hover:border-rose-500/40 hover:shadow-xl hover:shadow-rose-950/20">
-      {/* Visual Header */}
-      <div className={`relative h-36 bg-gradient-to-br ${bannerGradient} p-5 flex flex-col justify-between`}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full border border-white/15 bg-black/40 backdrop-blur-md px-3 py-1 text-xs font-medium capitalize text-zinc-100">
-            {event.category}
-          </span>
-          <span className="rounded-full border border-white/10 bg-black/40 px-2.5 py-1 text-[11px] font-mono text-zinc-300">
-            {event.eventCode}
-          </span>
-        </div>
+    <div
+      onClick={openDetailPage}
+      className="group flex flex-col justify-between rounded-3xl border border-white/10 bg-[#141118] overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-rose-500/40 hover:shadow-2xl hover:shadow-rose-950/30 cursor-pointer animate-fade-in-up"
+    >
+      {/* Visual Poster Header */}
+      <div className="relative h-52 overflow-hidden bg-zinc-900">
+        <img
+          src={posterUrl}
+          alt={event.name}
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#141118] via-black/35 to-black/40" />
 
-        <div className="flex items-center justify-between">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-              isSoldOut
-                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                : 'bg-black/40 text-zinc-200 border border-white/10'
-            }`}
-          >
-            <Users className="h-3 w-3 text-rose-400" />
-            {isSoldOut ? 'Sold Out' : `${event.seatsAvailable} seats left`}
-          </span>
+        <div className="absolute inset-0 p-4 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full border border-white/20 bg-black/50 backdrop-blur-md px-3 py-1 text-xs font-medium capitalize text-white">
+              {event.category}
+            </span>
+            <span className="rounded-full border border-white/15 bg-black/50 backdrop-blur-md px-2.5 py-1 text-[11px] font-mono text-zinc-200">
+              {event.eventCode}
+            </span>
+          </div>
 
-          {isAdmin && (
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => onAddSeats?.(event)}
-                className="inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-black/50 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-white/15 transition cursor-pointer"
-                title="Add seats"
+          <div className="flex items-center justify-between">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-md ${
+                isSoldOut
+                  ? 'bg-rose-500/25 text-rose-200 border border-rose-500/40'
+                  : 'bg-black/55 text-zinc-100 border border-white/15'
+              }`}
+            >
+              <Users className="h-3 w-3 text-rose-400" />
+              {isSoldOut ? 'Sold Out' : `${event.seatsAvailable} seats left`}
+            </span>
+
+            {isAdmin && (
+              <div
+                className="flex items-center gap-1.5"
+                onClick={(e) => e.stopPropagation()}
               >
-                <Plus className="h-3 w-3" />
-                Seats
-              </button>
-              <button
-                onClick={() => onEdit(event)}
-                className="rounded-full border border-white/15 bg-black/50 p-1.5 text-zinc-300 hover:bg-white/15 hover:text-white transition cursor-pointer"
-                title="Edit event"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => onDelete(event)}
-                className="rounded-full border border-white/15 bg-black/50 p-1.5 text-zinc-300 hover:bg-rose-500/30 hover:text-rose-300 transition cursor-pointer"
-                title="Delete event"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
+                <button
+                  onClick={() => onAddSeats?.(event)}
+                  className="inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-black/60 backdrop-blur-md px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-white/20 transition cursor-pointer"
+                  title="Add seats"
+                >
+                  <Plus className="h-3 w-3" />
+                  Seats
+                </button>
+                <button
+                  onClick={() => onEdit(event)}
+                  className="rounded-full border border-white/20 bg-black/60 backdrop-blur-md p-1.5 text-zinc-200 hover:bg-white/20 hover:text-white transition cursor-pointer"
+                  title="Edit event"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={() => onDelete(event)}
+                  className="rounded-full border border-white/20 bg-black/60 backdrop-blur-md p-1.5 text-zinc-200 hover:bg-rose-500/40 hover:text-rose-200 transition cursor-pointer"
+                  title="Delete event"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -125,7 +137,10 @@ export function EventCard({ event, isAdmin, onEdit, onDelete, onAddSeats, onBook
 
           <button
             disabled={isDisabled}
-            onClick={() => onBook?.(event)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openDetailPage();
+            }}
             className="rounded-full bg-gradient-to-r from-rose-600 to-pink-600 px-5 py-2 text-xs font-semibold text-white shadow-md shadow-rose-600/25 hover:from-rose-500 hover:to-pink-500 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
           >
             {isPast ? 'Started' : isSoldOut ? 'Sold Out' : 'Book Now'}

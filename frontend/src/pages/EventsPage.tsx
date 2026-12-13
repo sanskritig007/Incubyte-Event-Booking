@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Ticket } from 'lucide-react';
+import { addSeatsApi } from '../api/bookings';
+import { ApiError } from '../api/client';
 import {
   EventPayload,
   SearchEventsParams,
@@ -8,10 +10,8 @@ import {
   searchEventsApi,
   updateEventApi,
 } from '../api/events';
-import { addSeatsApi, bookEventApi } from '../api/bookings';
-import { ApiError } from '../api/client';
 import { AddSeatsModal } from '../components/AddSeatsModal';
-import { BookTicketModal } from '../components/BookTicketModal';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { EventCard } from '../components/EventCard';
 import { EventFormModal } from '../components/EventFormModal';
 import { EventSearchBar } from '../components/EventSearchBar';
@@ -33,8 +33,9 @@ export function EventsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
-  const [bookingEvent, setBookingEvent] = useState<EventItem | null>(null);
   const [seatsEvent, setSeatsEvent] = useState<EventItem | null>(null);
+  const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   async function fetchEvents(activeFilters: SearchEventsParams, categoryTab: string) {
     setLoading(true);
@@ -73,23 +74,19 @@ export function EventsPage() {
     await fetchEvents(filters, selectedCategory);
   }
 
-  async function handleDeleteEvent(event: EventItem) {
-    const confirmed = window.confirm(`Delete "${event.name}"?`);
-    if (!confirmed) return;
-
+  async function handleConfirmDelete() {
+    if (!deletingEvent) return;
+    setDeleteLoading(true);
     try {
-      await deleteEventApi(event.id);
+      await deleteEventApi(deletingEvent.id);
       showToast('Event deleted');
-      setEvents((prev) => prev.filter((item) => item.id !== event.id));
+      setEvents((prev) => prev.filter((item) => item.id !== deletingEvent.id));
+      setDeletingEvent(null);
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Failed to delete event');
+    } finally {
+      setDeleteLoading(false);
     }
-  }
-
-  async function handleConfirmBooking(eventId: string, tickets: number) {
-    await bookEventApi(eventId, tickets);
-    showToast(`Successfully booked ${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}!`);
-    await fetchEvents(filters, selectedCategory);
   }
 
   async function handleConfirmAddSeats(eventId: string, seats: number) {
@@ -104,7 +101,7 @@ export function EventsPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         {/* Hero Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 animate-fade-in-up">
           <div>
             <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white">
               Your Next Experience Awaits
@@ -160,7 +157,7 @@ export function EventsPage() {
 
         {/* Toast Feedback */}
         {toast && (
-          <div className="mt-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <div className="mt-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 animate-fade-in">
             {toast}
           </div>
         )}
@@ -183,7 +180,7 @@ export function EventsPage() {
             ))}
           </div>
         ) : events.length === 0 ? (
-          <div className="mt-12 rounded-3xl border border-white/10 bg-[#141118]/70 p-12 text-center">
+          <div className="mt-12 rounded-3xl border border-white/10 bg-[#141118]/70 p-12 text-center animate-fade-in">
             <Ticket className="mx-auto h-10 w-10 text-zinc-500" />
             <h3 className="mt-4 text-lg font-semibold text-white">No upcoming events match</h3>
             <p className="mt-1 text-sm text-zinc-400">
@@ -203,9 +200,8 @@ export function EventsPage() {
                   setEditingEvent(item);
                   setModalOpen(true);
                 }}
-                onDelete={handleDeleteEvent}
+                onDelete={(item) => setDeletingEvent(item)}
                 onAddSeats={(item) => setSeatsEvent(item)}
-                onBook={(item) => setBookingEvent(item)}
               />
             ))}
           </div>
@@ -219,16 +215,20 @@ export function EventsPage() {
         onSubmit={handleSaveEvent}
       />
 
-      <BookTicketModal
-        event={bookingEvent}
-        onClose={() => setBookingEvent(null)}
-        onConfirm={handleConfirmBooking}
-      />
-
       <AddSeatsModal
         event={seatsEvent}
         onClose={() => setSeatsEvent(null)}
         onConfirm={handleConfirmAddSeats}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(deletingEvent)}
+        title={`Delete "${deletingEvent?.name}"?`}
+        description="This action cannot be undone and will remove the event permanently."
+        confirmText="Yes, Delete"
+        loading={deleteLoading}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeletingEvent(null)}
       />
     </div>
   );
