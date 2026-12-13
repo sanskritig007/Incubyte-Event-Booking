@@ -4,19 +4,8 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RegisterPage } from './pages/RegisterPage';
-
-function BookingsPlaceholder() {
-  return (
-    <div className="min-h-screen bg-[#09090B] vibora-glow">
-      <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <h1 className="text-3xl font-bold text-white">My Bookings</h1>
-        <p className="mt-2 text-zinc-400">Booking &amp; cancellation flow coming in Phase 5 &amp; 6.</p>
-      </main>
-    </div>
-  );
-}
 
 function GuestOnly({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -56,7 +45,7 @@ export default function App() {
             path="/bookings"
             element={
               <ProtectedRoute>
-                <BookingsPlaceholder />
+                <MyBookingsPage />
               </ProtectedRoute>
             }
           />

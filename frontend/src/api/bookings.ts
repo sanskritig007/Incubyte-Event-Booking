@@ -14,3 +14,13 @@ export function addSeatsApi(eventId: string, seats: number) {
     body: JSON.stringify({ seats }),
   });
 }
+
+export function getMyBookingsApi() {
+  return apiRequest<{ bookings: BookingItem[] }>('/bookings/me');
+}
+
+export function cancelBookingApi(bookingId: string) {
+  return apiRequest<{ booking: BookingItem }>(`/bookings/${bookingId}/cancel`, {
+    method: 'POST',
+  });
+}

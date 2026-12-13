@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { MapPin, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { SearchEventsParams } from '../api/events';
 
@@ -7,6 +7,8 @@ interface EventSearchBarProps {
   onSearch: (nextFilters: SearchEventsParams) => void;
   onReset: () => void;
 }
+
+const DEBOUNCE_MS = 350;
 
 export function EventSearchBar({ filters, onSearch, onReset }: EventSearchBarProps) {
   const [name, setName] = useState(filters.name || '');
@@ -17,21 +19,43 @@ export function EventSearchBar({ filters, onSearch, onReset }: EventSearchBarPro
   const [endDate, setEndDate] = useState(filters.endDate || '');
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  const isFirstRender = useRef(true);
+  const latestCategoryRef = useRef(filters.category);
+  latestCategoryRef.current = filters.category;
+
   const hasActiveFilters = Boolean(
     name || venue || minPrice || maxPrice || startDate || endDate || (filters.category && filters.category !== 'all')
   );
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    onSearch({
-      ...filters,
+  function buildPayload(): SearchEventsParams {
+    return {
+      category: latestCategoryRef.current,
       name,
       venue,
       minPrice,
       maxPrice,
       startDate: startDate ? new Date(startDate).toISOString() : '',
       endDate: endDate ? new Date(`${endDate}T23:59:59`).toISOString() : '',
-    });
+    };
+  }
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      onSearch(buildPayload());
+    }, DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, venue, minPrice, maxPrice, startDate, endDate]);
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    onSearch(buildPayload());
   }
 
   function handleResetClick() {
