@@ -118,7 +118,7 @@ Run the test suite with coverage:
 cd backend
 npm test -- --coverage
 ```
-See [TEST_REPORT.md](./TEST_REPORT.md) for the full test results (**4 suites, 38 tests passing, 94.67% statement coverage**).
+See [TEST_REPORT.md](./TEST_REPORT.md) for the full test results (**4 suites, 39 tests passing, 94.41% statement coverage**).
 
 ---
 
@@ -145,9 +145,22 @@ See [TEST_REPORT.md](./TEST_REPORT.md) for the full test results (**4 suites, 38
 
 ## Screenshots
 
-> Add screenshots of your running application (Login/Register, Events Dashboard, Booking Modal, My Bookings) to `docs/screenshots/` and link them here:
-> - `![Events Dashboard](./docs/screenshots/dashboard.png)`
-> - `![My Bookings](./docs/screenshots/bookings.png)`
+### Authentication (Login & Register)
+![Login Page](./docs/screenshots/login.jpg)
+![Register Page](./docs/screenshots/register.jpg)
+
+### Events Dashboard (User & Admin Views)
+![User Events Dashboard](./docs/screenshots/dashboard-user.jpg)
+![Admin Events Dashboard](./docs/screenshots/dashboard-admin.jpg)
+
+### Event Detail & Ticket Booking
+![Event Detail & Booking](./docs/screenshots/event-detail.jpg)
+![Booking Confirmed](./docs/screenshots/booking-confirmed.png)
+
+### My Bookings & Confirmation Modals
+![My Bookings](./docs/screenshots/my-bookings.png)
+![Cancel Booking Modal](./docs/screenshots/cancel-modal.png)
+![Logout Confirmation Modal](./docs/screenshots/logout-modal.jpg)
 
 ---
 
