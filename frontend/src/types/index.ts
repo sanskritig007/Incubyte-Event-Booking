@@ -21,6 +21,7 @@ export interface EventItem {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  imageUrl?: string | null;
 }
 
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED';

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, MapPin, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { EventItem } from '../types';
@@ -30,7 +31,10 @@ export function EventCard({ event, isAdmin, onEdit, onDelete, onAddSeats }: Even
     minute: '2-digit',
   });
 
-  const posterUrl = getEventPoster(event);
+  const initialPoster = getEventPoster(event);
+  const fallbackPoster = getEventPoster({ eventCode: '', category: event.category });
+  const [failedPoster, setFailedPoster] = useState<string | null>(null);
+  const posterUrl = failedPoster === initialPoster ? fallbackPoster : initialPoster;
 
   function openDetailPage() {
     navigate(`/events/${event.id}`, { state: { event } });
@@ -46,6 +50,9 @@ export function EventCard({ event, isAdmin, onEdit, onDelete, onAddSeats }: Even
         <img
           src={posterUrl}
           alt={event.name}
+          onError={() => {
+            if (posterUrl !== fallbackPoster) setFailedPoster(initialPoster);
+          }}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#141118] via-black/35 to-black/40" />

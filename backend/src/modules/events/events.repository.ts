@@ -9,6 +9,7 @@ export interface CreateEventData {
   dateTime: Date;
   ticketPrice: number;
   seatsAvailable: number;
+  imageUrl?: string | null;
 }
 
 export type UpdateEventData = Partial<CreateEventData>;

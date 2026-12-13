@@ -37,7 +37,9 @@ const EVENT_DESCRIPTIONS: Record<string, string> = {
     'Fast-paced rallies, smash duels, and knockout championship rounds at the Pro Badminton Championship. Witness top-seeded shuttlers battle for the title.',
 };
 
-export function getEventPoster(event: Pick<EventItem, 'eventCode' | 'category'>): string {
+export function getEventPoster(event: Pick<EventItem, 'eventCode' | 'category' | 'imageUrl'>): string {
+  if (event.imageUrl) return event.imageUrl;
+
   const byCode = EVENT_CODE_POSTERS[event.eventCode.toUpperCase()];
   if (byCode) return byCode;
 

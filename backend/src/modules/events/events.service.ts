@@ -50,6 +50,7 @@ export async function createNewEvent(body: Record<string, unknown>) {
     dateTime: parseDate(body.dateTime),
     ticketPrice: validatePrice(body.ticketPrice),
     seatsAvailable: validateSeats(body.seatsAvailable, 1),
+    imageUrl: typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim() : null,
   };
 
   const existing = await findEventByCode(data.eventCode);
@@ -145,6 +146,9 @@ export async function updateExistingEvent(id: string, body: Record<string, unkno
   if (body.dateTime !== undefined) updates.dateTime = parseDate(body.dateTime);
   if (body.ticketPrice !== undefined) updates.ticketPrice = validatePrice(body.ticketPrice);
   if (body.seatsAvailable !== undefined) updates.seatsAvailable = validateSeats(body.seatsAvailable, 0);
+  if (body.imageUrl !== undefined) {
+    updates.imageUrl = typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim() : null;
+  }
 
   return updateEventRecord(id, updates);
 }

@@ -9,6 +9,7 @@ export interface EventPayload {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  imageUrl?: string | null;
 }
 
 export interface SearchEventsParams {

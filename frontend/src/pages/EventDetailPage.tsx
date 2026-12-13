@@ -102,7 +102,10 @@ export function EventDetailPage() {
     );
   }
 
-  const posterUrl = getEventPoster(event);
+  const initialPoster = getEventPoster(event);
+  const fallbackPoster = getEventPoster({ eventCode: '', category: event.category });
+  const [posterOverride, setPosterOverride] = useState<string | null>(null);
+  const posterUrl = posterOverride || initialPoster;
   const eventDate = new Date(event.dateTime);
   const isPast = eventDate.getTime() <= Date.now();
   const isSoldOut = event.seatsAvailable <= 0;
@@ -136,6 +139,9 @@ export function EventDetailPage() {
               <img
                 src={posterUrl}
                 alt={event.name}
+                onError={() => {
+                  if (posterUrl !== fallbackPoster) setPosterOverride(fallbackPoster);
+                }}
                 className="w-full h-72 sm:h-80 object-cover"
               />
               <div className="bg-gradient-to-r from-rose-600 to-pink-600 px-4 py-2 text-center text-xs font-semibold text-white">
