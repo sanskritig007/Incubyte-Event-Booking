@@ -8,7 +8,10 @@ import {
   searchEventsApi,
   updateEventApi,
 } from '../api/events';
+import { addSeatsApi, bookEventApi } from '../api/bookings';
 import { ApiError } from '../api/client';
+import { AddSeatsModal } from '../components/AddSeatsModal';
+import { BookTicketModal } from '../components/BookTicketModal';
 import { EventCard } from '../components/EventCard';
 import { EventFormModal } from '../components/EventFormModal';
 import { EventSearchBar } from '../components/EventSearchBar';
@@ -30,6 +33,8 @@ export function EventsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [bookingEvent, setBookingEvent] = useState<EventItem | null>(null);
+  const [seatsEvent, setSeatsEvent] = useState<EventItem | null>(null);
 
   async function fetchEvents(activeFilters: SearchEventsParams, categoryTab: string) {
     setLoading(true);
@@ -81,8 +86,16 @@ export function EventsPage() {
     }
   }
 
-  function handleBookClick(event: EventItem) {
-    showToast(`Booking modal for "${event.name}" will connect in Phase 5!`);
+  async function handleConfirmBooking(eventId: string, tickets: number) {
+    await bookEventApi(eventId, tickets);
+    showToast(`Successfully booked ${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}!`);
+    await fetchEvents(filters, selectedCategory);
+  }
+
+  async function handleConfirmAddSeats(eventId: string, seats: number) {
+    await addSeatsApi(eventId, seats);
+    showToast(`Added ${seats} seats!`);
+    await fetchEvents(filters, selectedCategory);
   }
 
   return (
@@ -191,7 +204,8 @@ export function EventsPage() {
                   setModalOpen(true);
                 }}
                 onDelete={handleDeleteEvent}
-                onBook={handleBookClick}
+                onAddSeats={(item) => setSeatsEvent(item)}
+                onBook={(item) => setBookingEvent(item)}
               />
             ))}
           </div>
@@ -203,6 +217,18 @@ export function EventsPage() {
         initialEvent={editingEvent}
         onClose={() => setModalOpen(false)}
         onSubmit={handleSaveEvent}
+      />
+
+      <BookTicketModal
+        event={bookingEvent}
+        onClose={() => setBookingEvent(null)}
+        onConfirm={handleConfirmBooking}
+      />
+
+      <AddSeatsModal
+        event={seatsEvent}
+        onClose={() => setSeatsEvent(null)}
+        onConfirm={handleConfirmAddSeats}
       />
     </div>
   );

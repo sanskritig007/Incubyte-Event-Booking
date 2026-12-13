@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Pencil, Trash2, Users } from 'lucide-react';
+import { Calendar, MapPin, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { EventItem } from '../types';
 
 interface EventCardProps {
@@ -6,6 +6,7 @@ interface EventCardProps {
   isAdmin: boolean;
   onEdit: (event: EventItem) => void;
   onDelete: (event: EventItem) => void;
+  onAddSeats?: (event: EventItem) => void;
   onBook?: (event: EventItem) => void;
 }
 
@@ -16,7 +17,7 @@ const CATEGORY_GRADIENTS: Record<string, string> = {
   theatre: 'from-pink-600/35 via-rose-900/25 to-[#141118]',
 };
 
-export function EventCard({ event, isAdmin, onEdit, onDelete, onBook }: EventCardProps) {
+export function EventCard({ event, isAdmin, onEdit, onDelete, onAddSeats, onBook }: EventCardProps) {
   const eventDate = new Date(event.dateTime);
   const isPast = eventDate.getTime() <= Date.now();
   const isSoldOut = event.seatsAvailable <= 0;
@@ -65,6 +66,14 @@ export function EventCard({ event, isAdmin, onEdit, onDelete, onBook }: EventCar
 
           {isAdmin && (
             <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => onAddSeats?.(event)}
+                className="inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-black/50 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-white/15 transition cursor-pointer"
+                title="Add seats"
+              >
+                <Plus className="h-3 w-3" />
+                Seats
+              </button>
               <button
                 onClick={() => onEdit(event)}
                 className="rounded-full border border-white/15 bg-black/50 p-1.5 text-zinc-300 hover:bg-white/15 hover:text-white transition cursor-pointer"
