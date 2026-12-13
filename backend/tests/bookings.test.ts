@@ -151,6 +151,37 @@ describe('Bookings & Seats API (/api/events/:id)', () => {
 
       expect(res.status).toBe(404);
     });
+
+    it('prevents overselling during simultaneous concurrent bookings', async () => {
+      const concurrentEvent = await prisma.event.create({
+        data: {
+          eventCode: 'CONC-100',
+          name: 'Limited Seats Show',
+          venue: 'Mumbai',
+          category: 'concert',
+          dateTime: futureDate,
+          ticketPrice: 500,
+          seatsAvailable: 4,
+        },
+      });
+
+      const [res1, res2] = await Promise.all([
+        request(app)
+          .post(`/api/events/${concurrentEvent.id}/book`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .send({ tickets: 3 }),
+        request(app)
+          .post(`/api/events/${concurrentEvent.id}/book`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ tickets: 3 }),
+      ]);
+
+      const statuses = [res1.status, res2.status].sort();
+      expect(statuses).toEqual([201, 400]);
+
+      const updated = await prisma.event.findUnique({ where: { id: concurrentEvent.id } });
+      expect(updated?.seatsAvailable).toBe(1);
+    });
   });
 
   describe('POST /api/events/:id/add-seats', () => {

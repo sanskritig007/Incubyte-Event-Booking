@@ -16,6 +16,45 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
 - **Role-Based Access Control:** Public registration always assigns `USER` role; admin-only operations (`POST/PUT/DELETE /api/events`, `POST /api/events/:id/add-seats`) are protected by `authenticate` and `requireAdmin` middlewares.
 - **Debounced Search:** Frontend search filters (`name`, `venue`, `price`, `date`) are debounced (`350ms`) and synced with category filter pills against `GET /api/events/search`.
 
+## Folder Structure
+
+```text
+Incubyte-Event-Booking/
+├── .github/workflows/ci.yml      # GitHub Actions CI (Postgres, tests, build)
+├── backend/
+│   ├── prisma/                   # Prisma schema, migrations, and seed script
+│   ├── src/
+│   │   ├── config/               # Prisma client setup
+│   │   ├── middlewares/          # Auth (JWT), Admin guard, Error handler
+│   │   ├── modules/              # auth, events, bookings (routes/controller/service/repo)
+│   │   ├── utils/                # AppError, JWT, password helpers
+│   │   ├── app.ts                # Express app
+│   │   └── server.ts             # Server entry point
+│   └── tests/                    # Jest + Supertest integration test suites
+├── frontend/
+│   ├── public/images/events/     # Curated event poster assets
+│   └── src/
+│       ├── api/                  # Typed fetch wrappers
+│       ├── components/           # Navbar, EventCard, EventFormModal, ConfirmModal, etc.
+│       ├── context/              # AuthContext
+│       ├── pages/                # Login, Register, Events, EventDetail, MyBookings
+│       └── utils/                # Event poster & description helpers
+├── prompts/                      # Raw exported AI chat history
+├── docker-compose.yml            # Local PostgreSQL 16 service
+├── TEST_REPORT.md                # Test execution & coverage summary
+└── README.md
+```
+
+## Environment Variables
+
+| Variable | Location | Description | Example |
+|---|---|---|---|
+| `PORT` | `backend/.env` | Backend HTTP port | `5001` |
+| `DATABASE_URL` | `backend/.env` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/event_booking` |
+| `TEST_DATABASE_URL` | `backend/.env` (optional) | Isolated test database URL | `postgresql://postgres:postgres@localhost:5432/event_booking_test` |
+| `JWT_SECRET` | `backend/.env` | Secret key for signing JWTs | `your-strong-secret` |
+| `VITE_API_URL` | `frontend/.env` (optional) | API base URL (defaults to `/api` proxy) | `http://localhost:5001/api` |
+
 ---
 
 ## Local Setup Instructions
